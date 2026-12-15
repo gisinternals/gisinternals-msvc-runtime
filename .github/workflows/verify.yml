@@ -38,3 +38,40 @@ jobs:
           $x86PowerShell = Join-Path $env:SystemRoot 'SysWOW64/WindowsPowerShell/v1.0/powershell.exe'
           & $x86PowerShell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./tests/Test-Vc14Windows.ps1 -ExpectedProcessBits 32
           exit $LASTEXITCODE
+
+  zlib-runtime-evidence:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [win-x86, win-x64]
+
+    steps:
+      - name: Check out runtime verification
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3 supports SHA-256 repositories
+        with:
+          persist-credentials: false
+
+      - name: Check out the merged zlib DLL probe
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3 supports SHA-256 repositories
+        with:
+          repository: gisinternals/gisinternals-zlib
+          ref: 28bc51017fb28e9acb9a7651d92a66a5755b80f48dcbd36eb1bdeb78e9252695
+          path: zlib-reference
+          persist-credentials: false
+
+      - name: Collect zlib and shared VC14 evidence on the same runner
+        shell: pwsh
+        run: |
+          $target = '${{ matrix.target }}'
+          $zlib = Join-Path $env:GITHUB_WORKSPACE 'zlib-reference'
+          $work = Join-Path $env:RUNNER_TEMP 'zlib runtime evidence'
+          $distribution = & (Join-Path $zlib 'scripts/Build-Zlib.ps1') -Target $target -OutputRoot (Join-Path $work 'distributions')
+          $zlibProbe = & (Join-Path $zlib 'scripts/Build-ZlibDllProbe.ps1') -Target $target `
+            -Distribution $distribution -OutputRoot (Join-Path $work 'zlib probes')
+          $runtimeProbeRoot = Join-Path $work 'runtime probes'
+          ./scripts/Build-Vc14Probe.ps1 -Target $target -ProbeRoot $runtimeProbeRoot | Out-Host
+          ./tests/Test-ZlibVc14Evidence.ps1 -Target $target -ZlibRoot $zlib -Distribution $distribution `
+            -ZlibProbePath $zlibProbe -RuntimeProbeRoot $runtimeProbeRoot -ReferenceVersion '14.44.35211.0' -RuntimeRelation Newer
