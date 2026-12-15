@@ -1,0 +1,217 @@
+{
+  "testFixture": true,
+  "requiredMinimum": "14.10",
+  "testedInstaller": "14.9",
+  "registryCases": [
+    {
+      "name": "absent",
+      "values": null,
+      "status": "Missing",
+      "version": null
+    },
+    {
+      "name": "not-installed",
+      "values": { "Installed": { "kind": "DWord", "value": 0 } },
+      "status": "NotInstalled",
+      "version": null
+    },
+    {
+      "name": "matching-version-fields",
+      "values": {
+        "Installed": { "kind": "DWord", "value": 1 },
+        "Version": { "kind": "String", "value": "v14.10" },
+        "Major": { "kind": "DWord", "value": 14 },
+        "Minor": { "kind": "DWord", "value": 10 },
+        "Bld": { "kind": "DWord", "value": 0 },
+        "Rbld": { "kind": "DWord", "value": 0 }
+      },
+      "status": "Installed",
+      "version": "14.10.0.0"
+    },
+    {
+      "name": "inconsistent",
+      "values": {
+        "Installed": { "kind": "DWord", "value": 1 },
+        "Version": { "kind": "String", "value": "v14.10.0.0" },
+        "Major": { "kind": "DWord", "value": 14 },
+        "Minor": { "kind": "DWord", "value": 9 },
+        "Bld": { "kind": "DWord", "value": 0 },
+        "Rbld": { "kind": "DWord", "value": 0 }
+      },
+      "status": "Inconsistent",
+      "version": null
+    },
+    {
+      "name": "wrong-kind",
+      "values": {
+        "Installed": { "kind": "String", "value": "1" },
+        "Version": { "kind": "String", "value": "v14.10.0.0" }
+      },
+      "status": "Malformed",
+      "version": null
+    },
+    {
+      "name": "invalid-version-text",
+      "values": {
+        "Installed": { "kind": "DWord", "value": 1 },
+        "Version": { "kind": "String", "value": "v14.ten.0.0" }
+      },
+      "status": "Malformed",
+      "version": null
+    },
+    {
+      "name": "incomplete-version-fields",
+      "values": {
+        "Installed": { "kind": "DWord", "value": 1 },
+        "Major": { "kind": "DWord", "value": 14 },
+        "Minor": { "kind": "DWord", "value": 10 }
+      },
+      "status": "Malformed",
+      "version": null
+    }
+  ],
+  "targetCases": [
+    {
+      "name": "x64-missing",
+      "target": "win-x64",
+      "registryCase": "absent",
+      "probeStatus": "Missing",
+      "status": "RegistryMissing",
+      "exitCode": 1
+    },
+    {
+      "name": "not-installed-flag",
+      "target": "win-x64",
+      "registryCase": "not-installed",
+      "status": "RegistryMissing",
+      "exitCode": 1
+    },
+    {
+      "name": "numeric-14.9-versus-14.10",
+      "target": "win-x64",
+      "registryVersion": "14.9.0.0",
+      "registryComparison": "Older",
+      "status": "BelowMinimum",
+      "exitCode": 1
+    },
+    {
+      "name": "x86-equal",
+      "target": "win-x86",
+      "registryCase": "matching-version-fields",
+      "registryComparison": "Equal",
+      "status": "Verified",
+      "exitCode": 0
+    },
+    {
+      "name": "newer-with-stale-installer-metadata",
+      "target": "win-x64",
+      "registryVersion": "14.11.0.0",
+      "registryComparison": "Newer",
+      "installerComparison": "Older",
+      "status": "Verified",
+      "exitCode": 0
+    },
+    {
+      "name": "inconsistent-registry-data",
+      "target": "win-x64",
+      "registryCase": "inconsistent",
+      "status": "RegistryUnavailable",
+      "exitCode": 2
+    },
+    {
+      "name": "malformed-registry-data",
+      "target": "win-x86",
+      "registryCase": "wrong-kind",
+      "status": "RegistryUnavailable",
+      "exitCode": 2
+    },
+    {
+      "name": "unreadable-registry-data",
+      "target": "win-x64",
+      "registryFailure": "Unreadable",
+      "status": "RegistryUnavailable",
+      "exitCode": 2
+    },
+    {
+      "name": "denied-registry-access",
+      "target": "win-x86",
+      "registryFailure": "AccessDenied",
+      "status": "RegistryUnavailable",
+      "exitCode": 2
+    },
+    {
+      "name": "probe-launch-failed",
+      "target": "win-x64",
+      "probeStatus": "LaunchFailed",
+      "status": "ProbeUnverified",
+      "exitCode": 2
+    },
+    {
+      "name": "probe-missing-with-installed-key",
+      "target": "win-x64",
+      "probeStatus": "Missing",
+      "status": "ProbeUnverified",
+      "exitCode": 2
+    },
+    {
+      "name": "probe-loaded-app-local-dll",
+      "target": "win-x86",
+      "moduleOverride": { "name": "msvcp140.dll", "path": "C:\\staging\\msvcp140.dll" },
+      "status": "ProbeUnverified",
+      "exitCode": 2
+    },
+    {
+      "name": "probe-loaded-dll-below-minimum",
+      "target": "win-x64",
+      "moduleOverride": { "name": "vcruntime140.dll", "version": "14.9.0.0" },
+      "moduleComparison": "Older",
+      "status": "BelowMinimum",
+      "exitCode": 1
+    },
+    {
+      "name": "probe-loaded-dll-with-unreadable-version",
+      "target": "win-x64",
+      "moduleOverride": { "name": "vcruntime140.dll", "version": null },
+      "status": "ProbeUnverified",
+      "exitCode": 2
+    },
+    {
+      "name": "probe-did-not-report-cpp-runtime",
+      "target": "win-x64",
+      "omitModule": "msvcp140.dll",
+      "status": "ProbeUnverified",
+      "exitCode": 2
+    },
+    {
+      "name": "metadata-unavailable",
+      "target": "win-x64",
+      "metadataStatus": "Unavailable",
+      "status": "MetadataUnavailable",
+      "exitCode": 3
+    },
+    {
+      "name": "fixture-pass-without-production-verification",
+      "target": "win-x86",
+      "metadataStatus": "Fixture",
+      "status": "FixturePass",
+      "exitCode": 3
+    }
+  ],
+  "combinedCases": [
+    {
+      "name": "mixed-architecture-equal-and-missing",
+      "cases": ["x86-equal", "x64-missing"],
+      "exitCode": 1
+    },
+    {
+      "name": "mixed-architecture-denied-and-missing",
+      "cases": ["denied-registry-access", "x64-missing"],
+      "exitCode": 1
+    },
+    {
+      "name": "unverified-takes-precedence-over-fixture-pass",
+      "cases": ["fixture-pass-without-production-verification", "probe-launch-failed"],
+      "exitCode": 2
+    }
+  ]
+}

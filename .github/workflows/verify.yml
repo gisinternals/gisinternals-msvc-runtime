@@ -1,0 +1,40 @@
+name: Verify VC++ runtime check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Check decision fixtures
+        shell: pwsh
+        run: ./tests/Test-Vc14Decision.ps1
+
+      - name: Build x86 and x64 Release probes
+        shell: pwsh
+        run: ./scripts/Build-Vc14Probe.ps1 -Target win-x86,win-x64
+
+      - name: Check inventory and probes from 64-bit Windows PowerShell
+        shell: powershell
+        run: ./tests/Test-Vc14Windows.ps1 -ExpectedProcessBits 64
+
+      - name: Check inventory and probes from 32-bit Windows PowerShell
+        shell: pwsh
+        run: |
+          $x86PowerShell = Join-Path $env:SystemRoot 'SysWOW64/WindowsPowerShell/v1.0/powershell.exe'
+          & $x86PowerShell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./tests/Test-Vc14Windows.ps1 -ExpectedProcessBits 32
+          exit $LASTEXITCODE

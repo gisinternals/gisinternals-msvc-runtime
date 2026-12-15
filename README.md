@@ -2,7 +2,7 @@
 
 Manage the Microsoft Visual C++ v14 Redistributable (VC Redist) for Windows x86 and x64 applications that use GISInternals packages.
 
-**Status** — Design proposal for `gisinternals/gisinternals-msvc-runtime`. The first milestone is a verified manifest and a read-only runtime check for each target. No binary package has been published.
+**Status** — The read-only runtime check has an initial implementation. The consumer minimums and tested Microsoft installer metadata still need verification. No binary package has been published.
 
 ## Proposed deployment policy
 
@@ -30,6 +30,58 @@ MapConform is the first planned consumer. Its installer project owns the decisio
 | `win-x64` | AMD64 | Release, MSVC v143, `/MD` | `manifests/vc14/win-x64.json` |
 
 Select the target from the application process architecture. A 32-bit process on 64-bit Windows needs the x86 runtime. Keep the two staging directories separate.
+
+## Check the shared runtime
+
+Run the inventory from the repository root in Windows PowerShell 5.1 or PowerShell 7. Both targets are checked by default. Windows PowerShell 5.1 is suitable for the initial inventory on a clean Windows image. The registry check runs even if the native probe or the target runtime is missing.
+
+```powershell
+.\scripts\Test-Vc14Runtime.ps1 -JsonPath .\vc14-inventory.json
+.\scripts\Test-Vc14Runtime.ps1 -Target win-x86
+```
+
+Build the probes on Windows with Visual Studio 2022 C++ tools (v143 and a Windows SDK) and CMake 3.21 or later. Each Release `/MD` executable is staged alone in `artifacts/probes/<target>/`. Copy only those executables into the same directory layout when checking a different machine. Pass `-ProbeRoot` to both scripts to use a different location.
+
+```powershell
+.\scripts\Build-Vc14Probe.ps1 -Target win-x86,win-x64
+.\scripts\Test-Vc14Runtime.ps1 -Target win-x86,win-x64 -JsonPath .\vc14-report.json
+```
+
+PaqBerth and other process-based callers can use the same local entry point and read the process exit code. With `-JsonPath -` (the default), JSON goes to stdout. The per-target summary goes to stderr in either mode.
+
+```powershell
+powershell.exe -NoProfile -NonInteractive -File .\scripts\Test-Vc14Runtime.ps1 -Target win-x64 -JsonPath .\vc14-win-x64.json
+```
+
+The check reads `HKLM\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\<architecture>` in the 32-bit view for x86 and the 64-bit view for x64. The report retains the raw value types and contents, and distinguishes a missing key, `Installed = 0`, access or read errors, malformed data and disagreeing version fields. [Microsoft's redistributable registry guidance](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files)
+
+The Release probe exercises the C and C++ runtime and reports the full paths and fixed file versions of loaded VC14 and UCRT modules. Verification requires a consistent registration at or above the minimum and a successful matching probe. The checker requires `msvcp140.dll`, `vcruntime140.dll` and `ucrtbase.dll` in the target system directory (`System32`, or `SysWOW64` for x86 on 64-bit Windows). Loaded VC14 file versions must meet the minimum. The UCRT has its own Windows file version. A missing executable, failed launch, timeout or unreadable or non-shared module evidence leaves the target unverified. A loader failure can appear as a process status such as `0xC0000135`. [Windows file system redirector](https://learn.microsoft.com/en-us/windows/win32/winprog64/file-system-redirector)
+
+### Manifest and report
+
+The checked-in target manifests leave both metadata entries empty. Supply a directory of reviewed manifests using `-ManifestRoot` when a consumer minimum is known. Each version-1 manifest has a `target`, a boolean `testFixture` marker, a `requiredMinimum` entry (`version` and `source`) and a nullable `testedInstaller` entry (`version`, `source` and `sha256`). Record the minimum's basis in the consumer's toolchain and the tested installer's Microsoft provenance separately. All version comparisons use numeric components. A tested installer older than the minimum is visible in the report and has no effect on a machine that meets the minimum. [Microsoft's MSVC compatibility guidance](https://learn.microsoft.com/en-us/cpp/porting/binary-compat-2015-2017)
+
+The version-1 JSON report carries both manifest entries, registry and probe evidence, version comparisons, a verdict and a suggested next action for each target. See the [synthetic, sanitized sample report](docs/samples/vc14-report.fixture.json). Use `-ManifestRoot .\tests\fixtures\manifests -AllowTestFixtures` to exercise the decision path with synthetic metadata. A passing fixture is marked `FixturePass` with `verified: false`.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Every requested target is verified. |
+| `1` | At least one target is reported missing, not installed or below the minimum. |
+| `2` | At least one target has unavailable registry evidence or an unverified probe. |
+| `3` | Machine checks passed, and at least one target used synthetic metadata or lacked a usable minimum. |
+| `4` | The command failed to produce the report. |
+
+For a mixed result, exit code `1` takes precedence over `2`, which takes precedence over `3`. Read the per-target records for the individual outcomes.
+
+### Run the tests
+
+```powershell
+pwsh -NoProfile -File ./tests/Test-Vc14Decision.ps1
+.\scripts\Build-Vc14Probe.ps1
+.\tests\Test-Vc14Windows.ps1
+```
+
+The decision fixtures run without Windows. The last two commands require 64-bit Windows and Visual Studio tools. Routine [GitHub Actions verification](.github/workflows/verify.yml) runs the fixtures and checks both probe targets from 32-bit and 64-bit Windows PowerShell. Use a disposable VM snapshot without one or both runtimes to confirm the missing-key and loader-failure paths with a prebuilt probe. Repeat on snapshots with known older and newer runtimes and compare the reported module paths and versions. The [database reproduction plan](docs/vcredist-investigation.md) remains separate and open.
 
 ## Proposed repository layout
 

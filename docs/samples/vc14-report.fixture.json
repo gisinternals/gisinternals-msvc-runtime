@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "observedAtUtc": "2000-01-01T00:00:00.0000000Z",
+  "targets": [
+    {
+      "target": "win-x86",
+      "status": "FixturePass",
+      "verified": false,
+      "metadata": {
+        "status": "Fixture",
+        "path": "C:\\work\\gisinternals-msvc-runtime\\tests\\fixtures\\manifests\\win-x86.json",
+        "testFixture": true,
+        "requiredMinimum": { "version": "14.10.0.0", "source": "Synthetic minimum for tests" },
+        "testedInstaller": {
+          "version": "14.9.0.0",
+          "source": "Synthetic installer for tests",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "detail": null
+      },
+      "registry": {
+        "status": "Installed",
+        "view": "Registry32",
+        "key": "HKLM\\SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x86",
+        "values": {
+          "Installed": { "kind": "DWord", "value": 1 },
+          "Version": { "kind": "String", "value": "v14.11.0.0" },
+          "Major": { "kind": "DWord", "value": 14 },
+          "Minor": { "kind": "DWord", "value": 11 },
+          "Bld": { "kind": "DWord", "value": 0 },
+          "Rbld": { "kind": "DWord", "value": 0 }
+        },
+        "version": "14.11.0.0",
+        "detail": null
+      },
+      "comparison": {
+        "registry": "Newer",
+        "testedInstaller": "Older",
+        "modules": [
+          { "name": "msvcp140.dll", "relativeToMinimum": "Newer" },
+          { "name": "vcruntime140.dll", "relativeToMinimum": "Newer" }
+        ],
+        "probeEvidence": null
+      },
+      "probe": {
+        "status": "Passed",
+        "path": "C:\\work\\gisinternals-msvc-runtime\\artifacts\\probes\\win-x86\\vc14-probe.exe",
+        "sharedDirectory": "C:\\Windows\\SysWOW64",
+        "exitCode": 0,
+        "exitCodeHex": "0x00000000",
+        "nativeErrorCode": null,
+        "modules": [
+          { "name": "msvcp140.dll", "path": "C:\\Windows\\SysWOW64\\msvcp140.dll", "version": "14.11.0.0" },
+          { "name": "vcruntime140.dll", "path": "C:\\Windows\\SysWOW64\\vcruntime140.dll", "version": "14.11.0.0" },
+          { "name": "ucrtbase.dll", "path": "C:\\Windows\\SysWOW64\\ucrtbase.dll", "version": "10.0.99999.0" }
+        ],
+        "detail": null
+      },
+      "nextAction": "Repeat with a verified consumer minimum before using this result for deployment."
+    }
+  ],
+  "exitCode": 3
+}

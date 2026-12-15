@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "target": "win-x64",
+  "testFixture": true,
+  "requiredMinimum": {
+    "version": "14.10",
+    "source": "Synthetic minimum for tests"
+  },
+  "testedInstaller": {
+    "version": "14.9",
+    "source": "Synthetic installer for tests",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
