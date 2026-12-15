@@ -16,11 +16,11 @@ The [interim findings and Windows test plan](docs/vcredist-investigation.md) cov
 
 ## How the pieces fit together
 
-A library package such as `gisinternals-zlib` records its target, toolset, CRT linkage and runtime requirements. The application packager combines these requirements across all shipped executables, DLLs and plugins. Build tools on the CI runner have their own requirements.
+`gisinternals-zlib` is the first planned build to use the runtime check. Its package records its target, toolset, CRT linkage and runtime requirements. The application packager combines these requirements across all shipped executables, DLLs and plugins. Build tools on the CI runner have their own requirements.
 
 This repository provides one set of selection rules for every consumer. The proposed dependency ID is `GISInternals.Runtime.VC14`. A release identifies the recipe version separately from the exact Microsoft runtime version and file hashes.
 
-MapConform is the first planned consumer. Its installer project owns the decision to use an installed Redistributable or stage an app-local runtime. Its test project verifies MapServer and runs the OGC tests.
+The MapConform installer project owns the decision to use an installed Redistributable or stage an app-local runtime. Its test project verifies MapServer and runs the OGC tests.
 
 ## Windows targets
 
@@ -86,6 +86,14 @@ The decision fixtures run without Windows. The last two commands require 64-bit 
 On GitHub, select **Actions → Check missing VC++ runtime → Run workflow** to check the missing-runtime case. The workflow builds both probes, then mounts the checkout read-only in a container from the runner's cached Windows Server Core 2022 image. It passes when both registry keys are absent and both probes fail with a Windows DLL-not-found error. The job log includes the image ID and inventory JSON. [Missing-runtime workflow](.github/workflows/verify-missing-runtime.yml)
 
 Use disposable Windows VM snapshots to verify older and newer installations and compare the reported module paths and versions. The [database reproduction plan](docs/vcredist-investigation.md) remains separate and open.
+
+## Development
+
+Project chat is in Hungarian. Documentation and development artifacts are in English, including GitHub issues, CaseThread tickets, pull requests, and commit messages.
+
+The Windows CI verified the x86 and x64 probes, and the separate Server Core check confirmed that both targets report missing registration and a DLL load failure when the shared runtime is absent. [Windows CI](https://github.com/gisinternals/gisinternals-msvc-runtime/actions/runs/49544745182) · [Server Core check](https://github.com/gisinternals/gisinternals-msvc-runtime/actions/runs/49546873021)
+
+The next step is to [verify the minimum shared VC14 runtime for zlib](https://github.com/gisinternals/gisinternals-msvc-runtime/issues/1), using the [zlib-specific DLL test](https://github.com/gisinternals/gisinternals-zlib/issues/1). Follow or discuss the work in [GitHub Issues](https://github.com/gisinternals/gisinternals-msvc-runtime/issues). Maintainers use a [local CaseThread project](eng/ticketing/README.md) for implementation tasks.
 
 ## Proposed repository layout
 
