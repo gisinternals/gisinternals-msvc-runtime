@@ -89,8 +89,6 @@ Use disposable Windows VM snapshots to verify older and newer installations and 
 
 ## Development
 
-Project chat is in Hungarian. Documentation and development artifacts are in English, including GitHub issues, CaseThread tickets, pull requests, and commit messages.
-
 The Windows CI verified the x86 and x64 probes, and the separate Server Core check confirmed that both targets report missing registration and a DLL load failure when the shared runtime is absent. [Windows CI](https://github.com/gisinternals/gisinternals-msvc-runtime/actions/runs/49544745182) · [Server Core check](https://github.com/gisinternals/gisinternals-msvc-runtime/actions/runs/49546873021)
 
 The next step is to [verify the minimum shared VC14 runtime for zlib](https://github.com/gisinternals/gisinternals-msvc-runtime/issues/1), using the [zlib-specific DLL test](https://github.com/gisinternals/gisinternals-zlib/issues/1). Follow or discuss the work in [GitHub Issues](https://github.com/gisinternals/gisinternals-msvc-runtime/issues). Maintainers use a [local CaseThread project](eng/ticketing/README.md) for implementation tasks.
