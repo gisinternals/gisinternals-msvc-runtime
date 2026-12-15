@@ -81,7 +81,11 @@ pwsh -NoProfile -File ./tests/Test-Vc14Decision.ps1
 .\tests\Test-Vc14Windows.ps1
 ```
 
-The decision fixtures run without Windows. The last two commands require 64-bit Windows and Visual Studio tools. Routine [GitHub Actions verification](.github/workflows/verify.yml) runs the fixtures and checks both probe targets from 32-bit and 64-bit Windows PowerShell. Use a disposable VM snapshot without one or both runtimes to confirm the missing-key and loader-failure paths with a prebuilt probe. Repeat on snapshots with known older and newer runtimes and compare the reported module paths and versions. The [database reproduction plan](docs/vcredist-investigation.md) remains separate and open.
+The decision fixtures run without Windows. The last two commands require 64-bit Windows and Visual Studio tools. Routine [GitHub Actions verification](.github/workflows/verify.yml) runs the fixtures and checks both probe targets from 32-bit and 64-bit Windows PowerShell.
+
+On GitHub, select **Actions → Check missing VC++ runtime → Run workflow** to check the missing-runtime case. The workflow builds both probes, then mounts the checkout read-only in a container from the runner's cached Windows Server Core 2022 image. It passes when both registry keys are absent and both probes fail with a Windows DLL-not-found error. The job log includes the image ID and inventory JSON. [Missing-runtime workflow](.github/workflows/verify-missing-runtime.yml)
+
+Use disposable Windows VM snapshots to verify older and newer installations and compare the reported module paths and versions. The [database reproduction plan](docs/vcredist-investigation.md) remains separate and open.
 
 ## Proposed repository layout
 

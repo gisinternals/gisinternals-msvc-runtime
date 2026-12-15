@@ -1,0 +1,36 @@
+name: Check missing VC++ runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  missing-runtime:
+    runs-on: windows-2022
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3 supports SHA-256 repositories
+        with:
+          persist-credentials: false
+
+      - name: Build x86 and x64 Release probes
+        shell: pwsh
+        run: ./scripts/Build-Vc14Probe.ps1 -Target win-x86,win-x64
+
+      - name: Check both targets in the cached Server Core image
+        shell: pwsh
+        run: |
+          $image = 'mcr.microsoft.com/windows/servercore:ltsc2022'
+          $mount = "type=bind,source=$env:GITHUB_WORKSPACE,target=C:\vc14-check,readonly"
+          docker image inspect --format 'Server Core {{.Id}} ({{.OsVersion}})' $image
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not inspect the cached Windows Server Core image.'
+          }
+          docker run --rm --pull=never --isolation=process --mount $mount $image `
+            powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+            -File C:\vc14-check\tests\Test-Vc14MissingRuntime.ps1
+          exit $LASTEXITCODE
