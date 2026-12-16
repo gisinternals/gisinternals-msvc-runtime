@@ -81,6 +81,7 @@ jobs:
         shell: bash
         env:
           PREVIOUS_SNAPSHOT: ${{ steps.baseline.outputs.path }}
+          UPSTREAM_GITHUB_TOKEN: ${{ github.token }}
         run: |
           args=(--output-dir "$RUNNER_TEMP/upstream-monitor")
           if [[ -n "$PREVIOUS_SNAPSHOT" ]]; then
@@ -100,7 +101,7 @@ jobs:
           fi
 
       - name: Upload monitoring evidence
-        if: always() && (steps.collect.outcome == 'success' || steps.collect.outcome == 'failure')
+        if: steps.collect.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: upstream-monitor-${{ github.run_attempt }}

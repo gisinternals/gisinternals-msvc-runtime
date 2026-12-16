@@ -104,6 +104,8 @@ python3 -m unittest discover -s tests -p test_upstream_monitor.py
 
 Each report contains `snapshot.json`, `changes.json` and `summary.md`. The JSON uses schema version 1. The comparison status is `baseline`, `unchanged` or `changed`. A metadata collection error fails the run. Review any reported change before updating a source lock or verification manifest.
 
+The workflow authenticates its upstream GitHub API requests with its read-only GitHub token. If anonymous requests reach the API rate limit during local use, supply a token in `UPSTREAM_GITHUB_TOKEN`.
+
 ## Development
 
 The Windows CI verified the x86 and x64 probes, and the separate Server Core check confirmed that both targets report missing registration and a DLL load failure when the shared runtime is absent. [Windows CI](https://github.com/gisinternals/gisinternals-msvc-runtime/actions/runs/49544745182) · [Server Core check](https://github.com/gisinternals/gisinternals-msvc-runtime/actions/runs/49546873021)

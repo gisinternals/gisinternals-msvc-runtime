@@ -7,6 +7,7 @@ import hashlib
 import html
 from http.client import HTTPException
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -45,6 +46,9 @@ def fetch_metadata(url, allowed_hosts, method):
     check_url(url, allowed_hosts)
     opener = build_opener(MetadataRedirects(allowed_hosts))
     request = Request(url, headers={"User-Agent": USER_AGENT}, method=method)
+    token = os.environ.get("UPSTREAM_GITHUB_TOKEN")
+    if token and urlsplit(url).hostname == "api.github.com":
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
     with opener.open(request, timeout=30) as response:
         final_url = response.geturl()
         check_url(final_url, allowed_hosts)
