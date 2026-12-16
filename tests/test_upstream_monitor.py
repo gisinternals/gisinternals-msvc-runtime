@@ -3,6 +3,7 @@
 import copy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -122,6 +123,7 @@ class MonitorTests(unittest.TestCase):
     def test_redirect_keeps_head_and_requires_an_allowed_https_host(self):
         initial = Request("https://aka.ms/example", headers={"User-Agent": "monitor test"}, method="HEAD")
         initial.add_unredirected_header("Host", "aka.ms")
+        initial.add_unredirected_header("Authorization", "Bearer fixture")
         handler = monitor.MetadataRedirects({"aka.ms", "download.visualstudio.microsoft.com"})
         destination = "https://download.visualstudio.microsoft.com/example.exe"
 
@@ -130,6 +132,7 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(redirected.get_method(), "HEAD")
         self.assertEqual(redirected.get_header("User-agent"), "monitor test")
         self.assertFalse(redirected.has_header("Host"))
+        self.assertFalse(redirected.has_header("Authorization"))
         for unsafe in ("http://aka.ms/example", "https://example.com/example.exe"):
             with self.subTest(unsafe=unsafe), self.assertRaisesRegex(ValueError, "Unexpected metadata endpoint"):
                 handler.redirect_request(initial, None, 302, "Found", {}, unsafe)
@@ -145,6 +148,20 @@ class MonitorTests(unittest.TestCase):
             self.assertEqual(monitor.fetch_head(url, {"aka.ms"}), ({"etag": "fixture"}, url))
             self.assertEqual(open_request.call_args.args[0].get_method(), "HEAD")
             response.read.assert_not_called()
+
+    def test_api_token_goes_only_to_the_github_api(self):
+        cases = (("api.github.com", "Bearer fixture"), ("aka.ms", None))
+        with patch.dict(os.environ, {"UPSTREAM_GITHUB_TOKEN": "fixture"}):
+            for host, expected in cases:
+                with self.subTest(host=host), patch.object(monitor, "build_opener") as build_opener:
+                    url = f"https://{host}/example"
+                    open_request = build_opener.return_value.open
+                    response = open_request.return_value.__enter__.return_value
+                    response.geturl.return_value = url
+                    response.read.return_value = b"{}"
+
+                    monitor.fetch_json(url, {host})
+                    self.assertEqual(open_request.call_args.args[0].get_header("Authorization"), expected)
 
     def test_cli_writes_three_reports_and_fails_on_unusable_evidence(self):
         with tempfile.TemporaryDirectory() as temp_dir:
