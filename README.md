@@ -89,22 +89,9 @@ Use disposable Windows VM snapshots to verify older and newer installations and 
 
 ## Watch upstream updates
 
-The [Watch upstream updates workflow](.github/workflows/watch-upstreams.yml) runs daily at 07:17 Europe/Budapest. Start it manually from the Actions tab. Each run compares current metadata with the latest usable snapshot from a successful scheduled or manual run on the same branch. The first run with no usable snapshot establishes a baseline. GitHub retains each report for 30 days.
+The shared monitor tracks zlib releases, Visual Studio channels and the response headers of the x86 and x64 VC14 installer links. Review reported changes before updating the required runtime minimum or tested installer in the [verification manifests](manifests/vc14/).
 
-- zlib observations record the latest stable release tag, exact commit and a digest of the release notes. The build remains pinned by the [zlib source lock](https://github.com/gisinternals/gisinternals-zlib/blob/main/zlib-source.json).
-- Microsoft observations record the Visual Studio 2022 and Visual Studio Stable channel versions and catalog references. Separate HEAD requests record the VC14 x86 and x64 installer URLs and available response headers. A channel version describes Visual Studio. The installer headers identify changes in distribution metadata. The required runtime minimum and tested installer remain in the verification manifests. [Microsoft channel URIs](https://learn.microsoft.com/en-us/visualstudio/install/command-line-parameter-examples#using---channeluri) · [Microsoft VC Redist links](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
-
-Run the same collector locally with Python 3 and network access. The first command writes a baseline. The second writes a comparison against it.
-
-```sh
-python3 scripts/Watch-UpstreamUpdates.py --output-dir artifacts/upstream-baseline
-python3 scripts/Watch-UpstreamUpdates.py --previous artifacts/upstream-baseline/snapshot.json --output-dir artifacts/upstream-current
-python3 -m unittest discover -s tests -p test_upstream_monitor.py
-```
-
-Each report contains `snapshot.json`, `changes.json` and `summary.md`. The JSON uses schema version 1. The comparison status is `baseline`, `unchanged` or `changed`. A metadata collection error fails the run. Review any reported change before updating a source lock or verification manifest.
-
-The workflow authenticates its upstream GitHub API requests with its read-only GitHub token. If anonymous requests reach the API rate limit during local use, supply a token in `UPSTREAM_GITHUB_TOKEN`.
+Use the [Watch upstream updates workflow](https://github.com/gisinternals/gisinternals-automation/actions/workflows/watch-upstreams.yml) to read daily reports or start a manual check. The collector, tests and local instructions live in [GISInternals Automation](https://github.com/gisinternals/gisinternals-automation).
 
 ## Development
 
